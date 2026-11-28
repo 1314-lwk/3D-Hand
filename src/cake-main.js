@@ -463,6 +463,45 @@ function applyTheme(name) {
   if (btn) btn.textContent = name === 'cyber' ? '画风 · 赛博' : '画风 · 暖金'
 }
 
+/* ============================================================
+   触控兜底：手机上识别不到手势时，至少还能点着玩
+   只在粗指针设备（触屏）上出现
+   ============================================================ */
+function setupTouchControls() {
+  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches
+  const force = import.meta.env.DEV && location.search.includes('touch') // 桌面预览用
+  if (!coarse && !force) return
+  const box = document.createElement('div')
+  box.id = 'touch-pad'
+  box.style.cssText =
+    'position:fixed;right:10px;bottom:140px;z-index:30;display:flex;flex-direction:column;gap:8px;align-items:flex-end'
+  const items = [
+    ['蛋糕', () => setMode('CAKE', true)],
+    ['风暴', () => setMode('SCATTER', true)],
+    ['照片', () => setMode('FOCUS', true)],
+    ['许愿', () => enterWish()],
+    ['吹灭', () => blowCandle()],
+  ]
+  for (const [label, fn] of items) {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.textContent = label
+    b.style.cssText = [
+      'min-width:66px',
+      'padding:10px 12px',
+      'border:1px solid rgba(0,240,255,.42)',
+      'background:rgba(4,10,14,.74)',
+      'color:#9defff',
+      'font:600 11px/1 "JetBrains Mono",Consolas,monospace',
+      'letter-spacing:.12em',
+      'clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)',
+    ].join(';')
+    b.addEventListener('click', () => fn())
+    box.appendChild(b)
+  }
+  document.body.appendChild(box)
+}
+
 /* ---------------- 初始化 ---------------- */
 function init() {
   initThree()
@@ -490,6 +529,7 @@ function init() {
   setupEvents()
   initHandOverlay()
   setupTheme()
+  setupTouchControls()
   initMediaPipe().catch((e) => {
     console.warn('[MediaPipe] 初始化失败', e)
     if (debugInfo) debugInfo.textContent = '手势初始化失败 · ' + (e && (e.message || e))
@@ -1238,29 +1278,93 @@ async function initMediaPipe() {
     }
   })
 
+  await startCamera()
+}
+
+/**
+ * 开摄像头。独立成函数是因为手机上第一次调用经常会被拒（授权还没给、或需要用户手势），
+ * 失败时挂一个"点击开启"按钮，用户点一下再调一次就能过。
+ */
+async function startCamera() {
   try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error('浏览器不支持摄像头 API')
+    }
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } },
     })
+    video.muted = true
+    video.setAttribute('playsinline', 'true')
+    video.setAttribute('webkit-playsinline', 'true')
     video.srcObject = stream
     await video.play()
-    if (debugInfo) debugInfo.textContent = '等待手入画 · 键盘 1/2/3/4'
+    const wrap = document.getElementById('webcam-wrapper')
+    if (wrap) wrap.style.display = 'block'
+    const retry = document.getElementById('cam-retry')
+    if (retry) retry.remove()
+    if (debugInfo) debugInfo.textContent = '等待手入画'
 
     // 看门狗：8 秒内一帧都没推理出来，就明确告诉用户，而不是停在"初始化中"
     clearTimeout(handWatchdog)
     handWatchdog = window.setTimeout(() => {
       if (handFrames > 0) return
-      if (debugInfo) debugInfo.textContent = '手势推理无响应 · 可用键盘 1/2/3/4'
-      console.warn('[MediaPipe] 8 秒内没有推理结果，检查 mediapipe/hands 资源是否可访问')
+      const hasPic = video && video.readyState >= 2
+      if (debugInfo) {
+        debugInfo.textContent = hasPic
+          ? '有画面但推理无响应 · 换 Chrome / 检查网络'
+          : '摄像头未出画 · 点屏幕中央按钮重试'
+      }
+      console.warn('[MediaPipe] 8 秒内没有推理结果', { readyState: video && video.readyState })
     }, 8000)
+    return true
   } catch (e) {
     console.warn('[Camera] 不可用', e)
-    const wrap = document.getElementById('webcam-wrapper')
-    if (wrap) wrap.style.display = 'none'
-    debugInfo && (debugInfo.textContent = '无摄像头 · 键盘 1/2/3 切换状态')
-    return
+    const name = (e && e.name) || ''
+    if (debugInfo) {
+      debugInfo.textContent =
+        name === 'NotAllowedError'
+          ? '摄像头被拒绝 · 点中央按钮重试，或到浏览器设置里允许'
+          : name === 'NotFoundError'
+            ? '没找到摄像头'
+            : '摄像头启动失败 · 点中央按钮重试'
+    }
+    showCameraRetry()
+    return false
   }
+}
+
+/** 手机上一次授权没给到，就给个明确的入口让用户再试一次（点击=用户手势，iOS 必需） */
+function showCameraRetry() {
+  const wrap = document.getElementById('webcam-wrapper')
+  if (wrap) wrap.style.display = 'block'
+  if (document.getElementById('cam-retry')) return
+  const btn = document.createElement('button')
+  btn.id = 'cam-retry'
+  btn.type = 'button'
+  btn.textContent = '点击开启摄像头'
+  btn.style.cssText = [
+    'position:fixed',
+    'left:50%',
+    'top:50%',
+    'transform:translate(-50%,-50%)',
+    'z-index:70',
+    'padding:16px 30px',
+    'border:1px solid rgba(252,238,10,.7)',
+    'background:rgba(6,10,14,.92)',
+    'color:#fcee0a',
+    'font:600 13px/1 "JetBrains Mono",Consolas,monospace',
+    'letter-spacing:.18em',
+    'cursor:pointer',
+    'clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)',
+  ].join(';')
+  btn.addEventListener('click', async () => {
+    btn.textContent = '正在开启…'
+    const ok = await startCamera()
+    if (ok) btn.remove()
+    else btn.textContent = '仍失败 · 点击重试'
+  })
+  document.body.appendChild(btn)
 }
 
 /** 由渲染循环驱动：均匀节流，永远不和 RAF 抢排队 */
@@ -1759,7 +1863,7 @@ function processGestures(lms) {
     STATE.hand.detected = false
     GS.primed = false // 丢手后重新入画要立刻跟上，不要用旧平滑值
     GS.count = 0
-    if (debugInfo) debugInfo.textContent = '未检测到手 · 键盘 1/2/3/4'
+    if (debugInfo) debugInfo.textContent = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? '未检测到手 · 手离镜头 40~60cm' : '未检测到手 · 键盘 1/2/3/4'
     return
   }
 
