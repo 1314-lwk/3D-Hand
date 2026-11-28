@@ -393,6 +393,50 @@
             opacity: 1;
             transform: translate(-50%, 0);
         }
+        /* ===== 手机竖屏适配（≤620px）：按钮可换行、监控窗缩小、大标题让位 ===== */
+        @media (max-width: 620px) {
+            /* 三个按钮并排占满顶部一行，避免换行后被挤到屏幕外 */
+            .controls-wrapper {
+                top: 8px;
+                left: 8px;
+                right: 8px;
+                width: auto;
+                max-width: calc(100vw - 16px);
+                gap: 4px;
+            }
+            .btn-group {
+                width: 100%;
+                max-width: calc(100vw - 16px);
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 6px;
+            }
+            .btn-group .upload-btn {
+                width: 100%;
+                min-width: 0;
+                max-width: 100%;
+                padding: 9px 4px;
+                font-size: 10px;
+                letter-spacing: 0;
+                white-space: nowrap;
+            }
+            /* 提示文字在窄屏会和小标题抢位置，直接收掉 */
+            .hint-text { display: none; }
+            /* 大标题改为隐藏：竖屏下它一定和右上按钮重叠，而且风暴阶段本身有 #big-bday */
+            #ui-layer h1.cyber { display: none !important; }
+            #webcam-wrapper {
+                width: 128px;
+                height: 96px;
+                bottom: 12px;
+                left: 12px;
+                border-radius: 3px;
+            }
+            #debug-info {
+                font-size: 7px;
+                line-height: 1.3;
+                padding: 1px 3px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -429,7 +473,7 @@
                 <button class="upload-btn" id="age-btn" type="button">设置</button>
             </div>
             <div class="hint-text">一次选 3–9 张，或直接导入整个文件夹</div>
-            <div class="hint-text" style="opacity: 0.7; font-size: 9px;">握拳=聚形/引爆　张开手=风暴　捏合=看照片　双手合十=许愿　吹灭后握拳=定格</div>
+            <div class="hint-text" style="opacity: 0.7; font-size: 9px;">握拳=聚形/引爆　张开手=风暴　捏合=看照片　双手张开=许愿　倒计时后握拳=吹灭</div>
         </div>
     </div>
 

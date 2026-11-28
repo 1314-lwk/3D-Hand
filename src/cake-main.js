@@ -367,7 +367,8 @@ const _invGroup = new THREE.Matrix4()
 function _focusDesired() {
   // 世界坐标 (0, 1.7, 30) 转回 mainGroup 局部坐标：再往前推一点，跟蛋糕拉开距离
   _invGroup.copy(mainGroup.matrixWorld).invert()
-  return _focusLocal.set(0, 1.7, 30).applyMatrix4(_invGroup)
+  // 固定"离相机 16"而不是固定世界 z=30：手机竖屏相机会后撤，写死 30 会让照片变得很小
+  return _focusLocal.set(0, 1.7, camera.position.z - 16).applyMatrix4(_invGroup)
 }
 
 
@@ -1969,10 +1970,13 @@ function animate() {
 
   /* ---- 许愿视角：相机抬高，按 tilt 俯视蛋糕 ---- */
   const wishRad = (WISH.tilt * Math.PI) / 180
-  const wishDist = 46 // 后撤到 46：15° 俯视时三层完整入画，底部还能留出卡牌位
   const inWish = STATE.mode === 'WISH'
+  // 竖屏 / 窄屏：相机按视锥宽度后撤，否则三层蛋糕会被左右裁掉（16:9 下 fit=1，行为不变）
+  const aspect = camera.aspect || 1.6
+  const fit = Math.min(1.8, Math.max(1, Math.sqrt(1.15 / Math.max(aspect, 0.25))))
+  const wishDist = 46 * fit // 后撤到 46：15° 俯视时三层完整入画，底部还能留出卡牌位
   const camTy = inWish ? 1.2 + Math.tan(wishRad) * wishDist : 2.4
-  const camTz = inWish ? wishDist : CONFIG.camera.z
+  const camTz = (inWish ? 46 : CONFIG.camera.z) * fit
   const camLy = inWish ? 1.2 : 2.4
   const ck = Math.min(1, dt * 2.1)
   camPos.y += (camTy - camPos.y) * ck
