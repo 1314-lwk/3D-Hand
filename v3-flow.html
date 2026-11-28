@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#05030c" />
+    <title>粒子生辰 · Particle Birthday</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕯️</text></svg>" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <!-- 3D 舞台 -->
+    <canvas id="stage"></canvas>
+
+    <!-- 弹窗风暴层（DOM，永远避开中心蛋糕区） -->
+    <div id="storm-layer" aria-hidden="true"></div>
+
+    <!-- 监控窗口：左上角赛博朋克摄像头画面 -->
+    <div id="monitor" class="monitor is-off">
+      <div class="monitor-frame">
+        <canvas id="monitor-canvas" width="240" height="180"></canvas>
+        <div class="monitor-scan"></div>
+        <div class="monitor-grid"></div>
+        <span class="bracket tl"></span>
+        <span class="bracket tr"></span>
+        <span class="bracket bl"></span>
+        <span class="bracket br"></span>
+      </div>
+      <div class="monitor-bar">
+        <span class="dot"></span><span>CAM_01</span>
+        <span id="monitor-fps" class="mono">-- FPS</span>
+      </div>
+      <div id="monitor-log" class="monitor-log mono">&gt; SENSOR OFFLINE</div>
+    </div>
+
+    <!-- 顶部信息 -->
+    <header class="hud-top">
+      <div class="brand">
+        <span class="brand-mark">✦</span>
+        <span class="brand-name">粒子生辰</span>
+        <span class="brand-en mono">PARTICLE&nbsp;BIRTHDAY</span>
+      </div>
+      <div class="chips">
+        <div class="chip"><i id="chip-hand" class="led"></i><span>手部追踪</span></div>
+        <div class="chip"><i id="chip-gesture" class="mono">IDLE</i></div>
+        <div class="chip mono" id="chip-fps">60 FPS</div>
+      </div>
+    </header>
+
+    <!-- 阶段引导 -->
+    <section class="guide" id="guide">
+      <div class="guide-index mono" id="guide-index">STEP 01</div>
+      <h2 class="guide-title" id="guide-title">上传照片，开启惊喜</h2>
+      <p class="guide-desc" id="guide-desc">挑 3 到 9 张喜欢的照片，全部在本地处理。</p>
+      <div class="guide-progress"><span id="guide-progress-fill"></span></div>
+      <button id="action-btn" class="guide-action" type="button">开始</button>
+    </section>
+
+    <!-- 底部：照片与操作 -->
+    <footer class="dock" id="dock">
+      <div class="thumbs" id="thumbs"></div>
+      <div class="dock-row">
+        <label class="upload-btn" for="file-input">
+          <span class="upload-icon">＋</span>
+          <span class="upload-text">
+            <b>放入记忆照片</b>
+            <em>可一次选择多张，全部在本地处理</em>
+          </span>
+        </label>
+        <input id="file-input" type="file" accept="image/*" multiple hidden />
+        <div class="dock-meta">
+          <span class="mono" id="photo-count">0 张记忆</span>
+          <input id="custom-msg" class="custom-msg" type="text" maxlength="24" placeholder="写一句自己的祝福（可选）" />
+        </div>
+      </div>
+    </footer>
+
+    <!-- 开场 -->
+    <div class="boot" id="boot">
+      <div class="boot-card glass">
+        <div class="boot-kicker mono">REALTIME · WEBGL · MEDIAPIPE</div>
+        <h1 class="boot-title">粒子<span>生辰</span></h1>
+        <p class="boot-desc">
+          一束烛光，一屏祝福，几张照片。<br />
+          用手势把这一天拆开。
+        </p>
+        <div class="boot-actions">
+          <button id="btn-camera" class="btn primary">开启摄像头</button>
+          <button id="btn-skip" class="btn ghost">用鼠标体验</button>
+        </div>
+        <p class="boot-note">摄像头画面只在你的浏览器本地处理，不会上传到任何服务器。</p>
+      </div>
+    </div>
+
+    <!-- 收尾祝福 -->
+    <div class="finale" id="finale">
+      <p class="finale-kicker mono">MEMORY CAPTURED</p>
+    </div>
+
+    <!-- 打击感：白闪 -->
+    <div class="flash" id="flash"></div>
+
+    <div class="toast" id="toast"></div>
+    <div class="vignette"></div>
+
+    <!-- MediaPipe 的输入源，永不显示 -->
+    <video id="input-video" playsinline muted></video>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

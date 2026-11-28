@@ -1,0 +1,42 @@
+{
+  "global": {
+    "fadeMs": 700,
+    "skippable": true
+  },
+  "memories": [
+    {
+      "id": "evt-sea",
+      "title": "第一次一起看海",
+      "date": "2025-04-18",
+      "caption": "风很大，你把外套脱下来给了我，自己冻得直跺脚",
+      "photos": [],
+      "elements": [
+        { "type": "place", "value": "青岛 · 第二海水浴场" },
+        { "type": "weather", "value": "晴 18°C 风大" },
+        { "type": "tag", "value": "第一次" }
+      ]
+    },
+    {
+      "id": "evt-dinner",
+      "title": "第一顿饭",
+      "date": "2025-06-02",
+      "caption": "你把最后一只虾夹到我碗里，说你不太爱吃",
+      "photos": [],
+      "elements": [
+        { "type": "quote", "value": "后来我才知道，你最爱吃的就是虾" },
+        { "type": "tag", "value": "骗人" }
+      ]
+    },
+    {
+      "id": "evt-ray",
+      "title": "那天下午的光",
+      "date": "2025-11-11",
+      "caption": "窗帘没拉严，一道光正好落在你脸上，我偷偷看了很久",
+      "photos": [],
+      "elements": [
+        { "type": "weather", "value": "多云转晴" },
+        { "type": "tag", "value": "没敢说" }
+      ]
+    }
+  ]
+}
