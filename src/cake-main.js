@@ -495,6 +495,47 @@ function init() {
   })
   animate()
 
+  /* 开发期专用：?demo=cake|storm|focus|finale 直接跳到某个阶段，方便截图/演示。
+     用 import.meta.env.DEV 包住，生产构建里整段会被摇掉。 */
+  if (import.meta.env.DEV) {
+    const dm = new URLSearchParams(location.search).get('demo')
+    if (dm) {
+      // 截图用：没有摄像头时左下角是一块纯黑，先藏起来
+      const cam = document.getElementById('webcam-wrapper')
+      if (cam) cam.style.display = 'none'
+      const fake = (hue) => {
+        const c = document.createElement('canvas')
+        c.width = 720
+        c.height = 900
+        const x = c.getContext('2d')
+        const g = x.createLinearGradient(0, 0, 720, 900)
+        g.addColorStop(0, `hsl(${hue} 62% 46%)`)
+        g.addColorStop(1, `hsl(${hue + 42} 58% 26%)`)
+        x.fillStyle = g
+        x.fillRect(0, 0, 720, 900)
+        x.fillStyle = 'rgba(255,255,255,.9)'
+        x.font = 'bold 96px sans-serif'
+        x.fillText('MEMORY', 150, 470)
+        const t = new THREE.CanvasTexture(c)
+        t.colorSpace = THREE.SRGBColorSpace
+        return t
+      }
+      if (dm === 'storm') {
+        setTimeout(() => {
+          STATE.mode = 'FLOOD'
+          document.body.classList.add('mode-flood')
+          popups?.flood()
+          popups?.flash?.()
+        }, 1200)
+      }
+      if (dm === 'finale') setTimeout(() => triggerFinale(), 1500)
+      if (dm === 'focus') {
+        for (let i = 0; i < 6; i++) addPhoto(fake(i * 58))
+        setTimeout(() => setMode('SCATTER', true), 1500)
+        setTimeout(() => setMode('FOCUS', true), 2600)
+      }
+    }
+  }
 
   const loader = document.getElementById('loader')
   if (loader) {

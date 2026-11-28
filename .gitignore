@@ -2,3 +2,6 @@ node_modules/
 dist/
 .env
 *.log
+
+# 本地记忆 / 截图 / 调试产物，不进仓库
+.workbuddy/
